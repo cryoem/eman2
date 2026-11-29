@@ -673,7 +673,7 @@ if ENABLE_GUI:
 		options for writing helices and particles to files
 		"""
 		def __init__(self, qparent=None,saveext="hdf"):
-			QtWidgets.QWidget.__init__(self, qparent)
+			QtWidgets.QDialog.__init__(self, qparent)
 			self.setWindowTitle(self.tr("Write Helix and Particle Files"))
 			self.__create_ui()
 	#        self.helices_file_extension_dict = {"MRC":"mrc", "Spider":"spi", "Imagic": "img", "HDF5": "hdf"}

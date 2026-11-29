@@ -91,6 +91,7 @@ This will estimate gain for counting mode cameras, and has a "first draft" of fr
 		avg.write_image(options.est_gain,0)
 		sig.write_image(options.est_gain,1)
 		print("Gain image computed, exiting")
+		E3end(pid)
 		sys.exit(0)
 
 	if options.alignbyccf :
