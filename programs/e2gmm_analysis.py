@@ -46,7 +46,7 @@ class MplCanvas(FigureCanvasQTAgg):
 class EMSptEval(QtWidgets.QMainWindow):
 
 	def __init__(self,application,options):
-		QtWidgets.QWidget.__init__(self)
+		QtWidgets.QMainWindow.__init__(self)
 		
 		self.options=options
 		

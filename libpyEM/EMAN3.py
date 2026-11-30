@@ -311,7 +311,7 @@ is complete. If the process is killed, 'end' may never be set."""
 		try: hist=open(".eman3log.txt","w")
 		except: return -1
 	n=hist.tell()
-	hist.write(f"{local_datetime()}\t{'0':19s}\t{'-':11s}\t{os.getpid()}/{ppid}\t{socket.gethostname()}\t{' '.join(argv)}\n")
+	hist.write(f"{local_datetime()}\t{'-':11s}\t{os.getpid()}/{ppid}\t{socket.gethostname()}\t{' '.join(argv)}\n")
 
 	hist.close()
 
@@ -327,7 +327,7 @@ set to indicate an error exit."""
 		hist.seek(n+20)
 	except:
 		return -1
-	hist.write(f"{int(progress*100.0):19.0f}")
+	hist.write(f"{-progress*100.0:11.2f}")	# % completion as a negative value, after E3end will be a positive # seconds
 #	hist.flush()
 	hist.close()
 
@@ -344,7 +344,7 @@ This function is called to log the end of the current job. n is returned by E3in
 	except:
 		return -1
 	hist.seek(n+20)
-	try: hist.write(f"{end:19s}\t{timestamp_diff(start,end):11d}")
+	try: hist.write(f"{timestamp_diff(start,end):11d}")
 	except: print(f"E3end failed: {start} {end} {n}")
 	hist.close()
 

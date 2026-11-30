@@ -56,7 +56,7 @@ class MplCanvas(FigureCanvasQTAgg):
 class EMSptEval(QtWidgets.QMainWindow):
 
 	def __init__(self,application,jsname, options):
-		QtWidgets.QWidget.__init__(self)
+		QtWidgets.QMainWindow.__init__(self)
 		self.jsname=jsname
 		self.options=options
 		self.load_json()

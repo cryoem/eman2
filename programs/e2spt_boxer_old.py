@@ -148,7 +148,7 @@ class EMTomoBoxer(QtWidgets.QMainWindow):
 	module_closed = QtCore.Signal()
 
 	def __init__(self,application,options,datafile=None):
-		QtWidgets.QWidget.__init__(self)
+		QtWidgets.QMainWindow.__init__(self)
 		self.initialized=False
 		self.app=weakref.ref(application)
 		self.options=options

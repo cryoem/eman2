@@ -196,7 +196,7 @@ class TextBox(QtWidgets.QWidget):
 class EMPtclClassify(QtWidgets.QMainWindow):
 
 	def __init__(self,application,options,datafile=None):
-		QtWidgets.QWidget.__init__(self)
+		QtWidgets.QMainWindow.__init__(self)
 		self.setMinimumSize(150,100)
 		self.setCentralWidget(QtWidgets.QWidget())
 		self.gbl = QtWidgets.QGridLayout(self.centralWidget())
