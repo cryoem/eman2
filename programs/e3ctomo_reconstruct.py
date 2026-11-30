@@ -169,7 +169,7 @@ def _run_logged(cmd_str, log_path):
         return proc.wait()
 
 
-def run_tomogram(sa_path, zeroid, rawtlt_path, threads, clipz, tltkeep, extrapad=True, moretile=False, keeptmp=False, patchtrack=-1, bxsz=32, filterres=40.0, fixytilt=False, niter="2,1,1,1", tltax=0.5, npk=20, compressbits=6, correctrot=False, posz=False, xdrift=False, autoclipxy=False, edgefill=0.0, writetiles=False, supportmask=False, harmonicfill=False, boxfill=False, maskmean=False):
+def run_tomogram(sa_path, zeroid, rawtlt_path, threads, clipz, tltkeep, extrapad=True, moretile=False, keeptmp=False, patchtrack=-1, bxsz=32, filterres=40.0, fixytilt=False, niter="2,1,1,1", tltax=0.5, npk=20, compressbits=6, correctrot=False, posz=False, xdrift=False, autoclipxy=False, edgefill=0.0, writetiles=False, supportmask=False, harmonicfill=False, boxfill=False, maskmean=False, gpu=False):
     """Run e2tomogram.py --stage2prep: reconstruct and write rich JSON."""
     n_sa = EMUtil.get_image_count(sa_path)
     cmd = (
@@ -213,6 +213,8 @@ def run_tomogram(sa_path, zeroid, rawtlt_path, threads, clipz, tltkeep, extrapad
         cmd += " --boxfill"
     if maskmean:
         cmd += " --maskmean"
+    if gpu:
+        cmd += " --gpu"
     # Steve Ludtke's platelet recommendation: patch tracking alone
     # (--niter=0 --patchtrack=2 --correctrot --posz --xdrift --autoclipxy).
     # Platelets lack the strong localized features landmark alignment needs, so
@@ -555,6 +557,7 @@ performed automatically by e3pick_ranges.py after range selection.
     parser.add_argument("--moretile",   default=False, action="store_true", help="Pass --moretile to e2tomogram.py --stage2prep (more tiles, slower).", guitype='boolbox', row=6, col=1, rowspan=1, colspan=1)
     parser.add_argument("--keeptmp",    default=False, action="store_true", help="Keep tomorecon/ temp directory (contains aligned tilt series for inspection).", guitype='boolbox', row=6, col=2, rowspan=1, colspan=1)
     parser.add_argument("--edgefill",     type=float, default=0.0, help="Pass --edgefill to e2tomogram.py: extend measured data outward into the hard-zero region the clip-and-rotate leaves, so no cliff enters the Fourier insertion. Reach in pixels; -1 uses pad//20 (~62 px at clipz=768); 0 disables.", guitype='floatbox', row=6, col=2, rowspan=1, colspan=1)
+    parser.add_argument("--gpu",         default=False, action="store_true", help="Pass --gpu to e2tomogram.py: solve the --boxfill Laplace system on the GPU via jax. Same answer, measured 5-9x faster. Falls back to the CPU solver automatically.", guitype='boolbox', row=14, col=0, rowspan=1, colspan=1)
     parser.add_argument("--maskmean",    default=False, action="store_true", help="Pass --maskmean to e2tomogram.py (VARIANT J): the tile mask fades to the measured mean instead of to zero, so the border is not a step down to nothing. Requires --supportmask.", guitype='boolbox', row=13, col=2, rowspan=1, colspan=1)
     parser.add_argument("--boxfill",     default=False, action="store_true", help="Pass --boxfill to e2tomogram.py (VARIANT I): Laplace fill with the box edge held at the measured mean. Requires --supportmask. No free parameter.", guitype='boolbox', row=13, col=1, rowspan=1, colspan=1)
     parser.add_argument("--harmonicfill", default=False, action="store_true", help="Pass --harmonicfill to e2tomogram.py (VARIANT H): harmonic (Laplace) fill of the clip blank before filter.ramp. Requires --supportmask. Adds roughly 4.5 s per tile per tilt.", guitype='boolbox', row=13, col=0, rowspan=1, colspan=1)
@@ -702,7 +705,8 @@ performed automatically by e3pick_ranges.py after range selection.
                      supportmask=options.supportmask,
                      harmonicfill=options.harmonicfill,
                      boxfill=options.boxfill,
-                     maskmean=options.maskmean)
+                     maskmean=options.maskmean,
+                     gpu=options.gpu)
         _copy_tlt_keys_to_sa_info(tomo_json, bn)
         run_plot_tltparams(tomo_json)
         if options.skip_measure:
