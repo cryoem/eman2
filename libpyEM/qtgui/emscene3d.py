@@ -1439,7 +1439,7 @@ class EMScene3D(EMItem3D, EMGLWidget):
 		@param filename The Filename you want to save to
 		@param format The image file format
 		"""
-		image = self.grabFrameBuffer()
+		image = self.grabFramebuffer()
 		fregex = re.compile(r'\.\w{3,4}$')
 		if re.findall(fregex, filename):
 			image.save(filename, re.findall(fregex, filename)[0][1:])
@@ -1473,7 +1473,7 @@ class EMScene3D(EMItem3D, EMGLWidget):
 			#self.main_3d_inspector.updateTreeSelVis()
 			self.updateSG()
 			self.paintGL()
-			image = self.grabFrameBuffer()
+			image = self.grabFramebuffer()
 			tmpname = "tmp.{:03d}.png".format(mdl)
 			image.save(tmpname, "png")
 			tmpnames.append(tmpname)
@@ -1520,7 +1520,7 @@ class EMScene3D(EMItem3D, EMGLWidget):
 			
 			self.updateSG()
 			self.paintGL()
-			image = self.grabFrameBuffer()
+			image = self.grabFramebuffer()
 			tmpname = "tmp.{:03d}.png".format(i)
 			image.save(tmpname, "png")
 			tmpnames.append(tmpname)

@@ -1259,7 +1259,7 @@ class EMTomoBoxer(QtWidgets.QMainWindow):
 		elif event.key() == 49: ## "1" to move down a slice
 			self.wdepth.setValue(int(round(self.z_loc-1)))
 		else:
-			self.keypress.emit(event)
+			self.keyPress.emit(event)
 
 	def flatten_tomo(self):
 		print("Flatten tomogram by particles coordinates")

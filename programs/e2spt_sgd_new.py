@@ -32,6 +32,7 @@ def main():
 	parser.add_argument("--breaksym", type=str,help="require --refine", default=None)
 	parser.add_argument("--skipali",action="store_true",help="require --breaksym.",default=False)
 	parser.add_argument("--avgunmask",action="store_true", default=False ,help="average unmasked region for different classes. require --mask")
+	parser.add_argument("--alignrefs",action="store_true", default=False ,help="align references when --ncls>1 and require --realspace")
 	parser.add_argument("--verbose", "-v", dest="verbose", action="store", metavar="n", type=int, default=0, help="verbose level [0-9], higner number means higher level of verboseness")
 	parser.add_argument("--ppid", type=int,help="ppid", default=-2)
 	parser.add_argument("--mask", type=str,help="mask. real space only", default=None)
@@ -111,6 +112,22 @@ def main():
 		if os.path.isfile(fname):
 			os.remove(fname)
 	
+	alietc=""
+	if options.curve:
+		alietc+=" --curve"
+	elif options.vector:
+		alietc+=" --vector"
+	elif options.membrane:
+		alietc+=" --membrane"
+	elif options.refine:
+		if options.breaksym:
+			alietc+=f" --breaksym {options.breaksym}"
+		if options.skipali:
+			alietc+=" --skipali"
+	else:
+		alietc+=" --fromscratch"
+		
+	if options.loadali2d: alietc+=f" --plst {options.loadali2d}"
 	thrd0s=[]
 	if options.ref==None:
 		for ic in range(ncls):
@@ -164,10 +181,7 @@ def main():
 			ali3d=[info3d[i] for i in idx]
 			save_lst_params(ali3d, info3dname)
 			
-			cmd=f"e2spt_align_subtlt.py {info3dname} {options.ref[ic]} --path {path} --maxres {res} --parallel {options.parallel} --iter 0  --sym {options.sym}"
-			if options.refine==False:
-				cmd+=" --fromscratch"
-			if options.loadali2d: cmd+=f" --plst {options.loadali2d}"
+			cmd=f"e2spt_align_subtlt.py {info3dname} {options.ref[ic]} --path {path} --maxres {res} --parallel {options.parallel} --iter 0  --sym {options.sym} {alietc}"
 			run(cmd)
 			ali2d=load_lst_params(f"{path}/aliptcls2d_00.lst")
 			thrd0=make_3d(ali2d, options)
@@ -213,23 +227,7 @@ def main():
 		a2dout=[]
 		for ic in range(ncls):
 			print(f"iter {itr}, class {ic}: ")
-			cmd=f"e2spt_align_subtlt.py {info3dname} {path}/output_cls{ic}.hdf --path {path} --maxres {res} --parallel {options.parallel} --iter 0 --sym {options.sym}"
-			
-			if options.curve:
-				cmd+=" --curve"
-			elif options.vector:
-				cmd+=" --vector"
-			elif options.membrane:
-				cmd+=" --membrane"
-			elif options.refine:
-				if options.breaksym:
-					cmd+=f" --breaksym {options.breaksym}"
-				if options.skipali:
-					cmd+=" --skipali"
-			else:
-				cmd+=" --fromscratch"
-				
-			if options.loadali2d: cmd+=f" --plst {options.loadali2d}"
+			cmd=f"e2spt_align_subtlt.py {info3dname} {path}/output_cls{ic}.hdf --path {path} --maxres {res} --parallel {options.parallel} --iter 0 --sym {options.sym} {alietc}"
 			
 			launch_childprocess(cmd)
 			
@@ -284,9 +282,17 @@ def main():
 				avg=post_process(out, options)
 
 			thrd0s[ic]=out.copy()
-			if options.avgunmask==False:
+			if options.avgunmask==False and options.alignrefs==False:
 				avg.write_image(f"{path}/output_cls{ic}.hdf")
 				avg.write_compressed(fnames[ic], -1, 8, nooutliers=True)
+		
+		if options.alignrefs:
+			for ic in range(1, ncls):
+				thrd0s[ic]=thrd0s[ic].align("refine_3d", thrd0s[0], {"xform.align3d":Transform()})
+			for ic in range(ncls):
+				thrd0s[ic].write_image(f"{path}/output_cls{ic}.hdf")
+				thrd0s[ic].write_compressed(fnames[ic], -1, 8, nooutliers=True)
+				
 		
 		if options.avgunmask:
 			avgr=Averagers.get("mean")

@@ -129,7 +129,7 @@ def main():
 				outname="segmentations/{}__{}.hdf".format(bn, options.outtag)
 				
 			segout=apply_neuralnet(convnet, options, tm)
-			segout.write_image(outname)
+			segout.write_compressed(outname, 0)
 			print("Output segmentation written to {}...".format(outname))
 		print("Done.")
 		print("Total time: ", time.time()-time00)

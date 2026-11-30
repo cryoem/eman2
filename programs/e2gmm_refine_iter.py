@@ -169,7 +169,7 @@ def main():
 				etcali+=f" --mask {options.mask}"
 				
 			
-			if options.jax and itr==1:
+			if options.jax and itr==1 and options.mask:
 				etcali+=" --no_load"
 				run(f'e2gmm_batch.py "{prog_refine} --model {path}/model_{it0:02d}_{eo}.txt  --ptclsin {path}/ptcls_{it0:02d}_{eo}.lst  --ptclsout {path}/ptcls_{itr:02d}_{eo}.lst --align_mlp --niter 10 --midout {path}/mid_{itr:02d}_{eo}.txt --decoderout {path}/dec_{itr:02d}_{eo} --maxres {res} --minres {options.minres} --batchsz {options.batchsize} {etcali}" --niter 1 --batch {options.chunksize}')
 			

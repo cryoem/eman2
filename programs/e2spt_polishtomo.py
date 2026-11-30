@@ -18,6 +18,7 @@ def main():
 	parser.add_argument("--scale", type=float,help="shrink factor for particles", default=-1)
 	parser.add_argument("--maxstd", type=float,help="skip particles with 2d translation beyond N std", default=3)	
 	parser.add_argument("--local", action="store_true",help="also fit local motion.", default=False)
+	parser.add_argument("--skip_m3d", action="store_true",help="skip tomogram reconstruction.", default=False)
 
 
 	(options, args) = parser.parse_args()
@@ -46,7 +47,7 @@ def main():
 	if options.scale>0:
 		scale=options.scale
 	else:
-		e=EMData(info3d,0,True)
+		e=EMData(info3d[0]["src"],0,True)
 		apix=e["apix_x"]
 		js=dict(js_open_dict(info_name(fnames[0])))
 		scale=apix/js["apix_unbin"]
@@ -79,6 +80,7 @@ def main():
 		info3d_sel=[info3d[i] for i in pids]
 		coord=np.array([i["coord"] for i in info3d_sel])
 		print(fname, len(lst_sel), trans.shape, coord.shape, tltpm.shape)
+		tilt_name=js["tlt_file"]
 		
 		if options.local:
 			cfs=[]
@@ -115,7 +117,10 @@ def main():
 			#xf2=np.hstack([np.arange(nimg)[:,None], xf2])
 			js["tlt_params"]=xf2.copy()
 			js.close()
-	
+			
+		if not options.skip_m3d:
+			run(f"e2tomogram.py {tilt_name} --bytile --niter 0 --noali --load --filterres 40 --notmp")
+
 	E2end(logid)
 
 

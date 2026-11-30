@@ -18,6 +18,7 @@ def main():
 	
 	parser.add_argument("--randsym", type=str,help="assign particle to random symmetry unit", default=None)
 	parser.add_argument("--n_anchor", type=int,help="number of anchor points. default 32", default=32)
+	parser.add_argument("--batch", type=int,help="", default=500)
 	# parser.add_argument("--xfin_starti", type=int,help="starting index for tranform input", default=0)
 
 	parser.add_argument("--maxres", type=float, help="resolution",default=20.)
@@ -84,7 +85,7 @@ def main():
 			
 	save_lst_params(lout, f"{path}/aliptcls2d_00.lst")
 	
-	rr=np.random.randint(0,len(idx3d),500)
+	rr=np.random.randint(0,len(idx3d),options.batch)
 	itest=[idx3d[i] for i in rr]
 	lout=[]
 	for idx in itest:
@@ -105,15 +106,15 @@ def main():
 	nx=e["nx"]
 
 	
-	run(f"e2gmm_spt_heterg.py --ptclsin {path}/aliptcls2d_test.lst --model {path}/model_00.txt --mask {options.mask} --clip {nx} --midout {path}/midout_test.txt --encoderout {path}/encoder.h5 --decoderout {path}/decoder.h5 --anchor {path}/anchor_00.txt --maxres {options.maxres} --minres {options.minres} --learnrate {options.learnrate} --niter {options.niter} --pas {options.pas}")
+	run(f"e2gmm_spt_heterg.py --ptclsin {path}/aliptcls2d_test.lst --model {path}/model_00.txt --mask {options.mask} --clip {nx} --midout {path}/midout_test.txt --encoderout {path}/encoder.h5 --decoderout {path}/decoder.h5 --n_anchor {options.n_anchor} --anchor {path}/anchor_00.txt --maxres {options.maxres} --minres {options.minres} --learnrate {options.learnrate} --niter {options.niter} --pas {options.pas}")
 	
-	nn=100
+	nn=options.batch//4
 	run(f"e2gmm_eval.py --pts {path}/midout_test.txt --pcaout {path}/mid_pca.txt --ptclsin {path}/aliptcls2d_test.lst --ptclsout {path}/ptcls_cls_test.lst --mode regress --ncls 4 --nptcl {nn} --axis 0 --spt --outsize {nx}")
 	
 	run(f"e2proc3d.py {path}/ptcls_cls_test.hdf {path}/ptcls_cls_test.hdf --process filter.lowpass.gauss:cutoff_freq={1./options.maxres} --process normalize.edgemean")
 	
 	
-	run(f'e2gmm_batch.py "e2gmm_spt_heterg.py --ptclsin {path}/aliptcls2d_00.lst --model {path}/model_00.txt --mask {options.mask} --clip {nx} --midout {path}/midout_all_00.txt --encoderout {path}/encoder.h5 --decoderout {path}/decoder.h5 --anchor {path}/anchor_00.txt --maxres {options.maxres} --minres {options.minres} --learnrate {options.learnrate} --niter {options.niter} --pas {options.pas}" --ptcl3d --batch 500 --niter 1 --load')
+	run(f'e2gmm_batch.py "e2gmm_spt_heterg.py --ptclsin {path}/aliptcls2d_00.lst --model {path}/model_00.txt --mask {options.mask} --clip {nx} --midout {path}/midout_all_00.txt --encoderout {path}/encoder.h5 --decoderout {path}/decoder.h5 --anchor {path}/anchor_00.txt --maxres {options.maxres} --minres {options.minres} --learnrate {options.learnrate} --niter {options.niter} --pas {options.pas}" --ptcl3d --batch {options.batch} --niter 1 --load')
 	
 	nn=500
 	run(f"e2gmm_eval.py --pts {path}/midout_all_00.txt --pcaout {path}/mid_pca.txt --ptclsin {path}/aliptcls2d_00.lst --ptclsout {path}/ptcls_cls_00.lst --mode regress --ncls 4 --nptcl {nn} --axis 0 --spt --outsize {nx}")

@@ -31,6 +31,7 @@ def main():
 	parser.add_argument("--zthick", type=int,help="thickness of thumbnail image. default 0.", default=0)
 	parser.add_argument("--showvar", type=str,help="show additional variables", default="")
 	parser.add_argument("--select", action="store_true", default=False ,help="add a selection column and save a list of selected tomograms.")
+	parser.add_argument("--showlst", type=str,help="look at a specified lst file instead of tomograms/", default=None)
 
 	parser.add_header(name="orblock1", help='', title="Click launch to evaluate reconstructed tomograms", row=1, col=0, rowspan=1, colspan=2, mode="")
 
@@ -88,7 +89,7 @@ class TomoEvalGUI(QtWidgets.QWidget):
 		self.gbl.addWidget(self.imglst,0,0,12,1)
 		self.imglst.setColumnWidth(0,50)
 		self.imglst.setColumnWidth(1,200)
-		self.imglst_srtby=0
+		self.imglst_srtby=Qt.AscendingOrder
 		hdr=self.imglst.horizontalHeader()
 		#self.imglst.cellClicked[int, int].connect(self.selimg)
 		self.imglst.itemSelectionChanged.connect(self.selimg)
@@ -187,7 +188,12 @@ class TomoEvalGUI(QtWidgets.QWidget):
 		self.imginfo=[]
 		
 		#### getting information from json files
-		files=natural_sort([os.path.join(self.path,f) for f in os.listdir(self.path)])
+		if self.options.showlst:
+			lst=load_lst_params(self.options.showlst)
+			files=[l["src"] for l in lst]
+			files=natural_sort(files)
+		else:
+			files=natural_sort([os.path.join(self.path,f) for f in os.listdir(self.path)])
 		ptclcls={}
 		infonames=[]
 		for i,name in enumerate(files):
@@ -598,7 +604,10 @@ class TomoEvalGUI(QtWidgets.QWidget):
 	def sortlst(self,col):
 		if col<0: return
 		print("Sort by",self.imglst.horizontalHeaderItem(col).text())
-		self.imglst_srtby=1-self.imglst_srtby
+		if self.imglst_srtby==Qt.AscendingOrder:
+			self.imglst_srtby=Qt.DescendingOrder
+		else:
+			self.imglst_srtby=Qt.AscendingOrder
 		self.imglst.sortItems(col, self.imglst_srtby)
 		
 	def closeEvent(self,event):
@@ -663,12 +672,10 @@ class TomoListWidget(QtWidgets.QListWidget):
 	
 	def mousePressEvent(self, event):
 		self._mouse_button = event.buttons()
-		item=self.itemAt(event.pos())
+		item=self.itemAt(event.position().toPoint())
 		self.setCurrentItem(item)
 		
-		#print(item.text(), event.button())
-		
-		if event.button()==1:
+		if event.button()==Qt.MouseButton.LeftButton:
 			if item==None:
 				for i in range(self.count()):
 					self.item(i).setCheckState(Qt.Checked)
@@ -679,7 +686,7 @@ class TomoListWidget(QtWidgets.QListWidget):
 					item.setCheckState(Qt.Checked)
 			#return
 		
-		elif event.button()==2:
+		elif event.button()==Qt.MouseButton.RightButton:
 			for i in range(self.count()):
 				self.item(i).setCheckState(Qt.Unchecked)
 			if item!=None:

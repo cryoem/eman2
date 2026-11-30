@@ -591,10 +591,10 @@ class EMFileType(object) :
 			imgstep=1
 		layers=self.secparm.wspinlayers.value()
 		center=self.secparm.wspincenter.value()
-		applyxf=self.secparm.wcheckxf.checkState()
+		applyxf=self.secparm.wcheckxf.checkState()==Qt.CheckState.Checked
 		applysym=str(self.secparm.wlesym.text())
-		stkout=self.secparm.wcheckstk.checkState()
-		oldwin=self.secparm.wcheckoldwin.checkState()
+		stkout=self.secparm.wcheckstk.checkState()==Qt.CheckState.Checked
+		oldwin=self.secparm.wcheckoldwin.checkState()==Qt.CheckState.Checked
 		highpass=float(self.secparm.wlehp.text())
 		lowpass=float(self.secparm.wlelp.text())
 		
@@ -1456,9 +1456,9 @@ class EMJSONFileType(EMFileType) :
 		center=self.secparm.wspincenter.value()
 		lowpass=float(self.secparm.wlelp.text())
 		highpass=float(self.secparm.wlehp.text())
-		applyxf=self.secparm.wcheckxf.checkState()
+		applyxf=self.secparm.wcheckxf.checkState()==Qt.CheckState.Checked
 		applysym=str(self.secparm.wlesym.text())
-		stkout=self.secparm.wcheckstk.checkState()
+		stkout=self.secparm.wcheckstk.checkState()==Qt.CheckState.Checked
 		
 		maskfsp=str(self.secparm.wlemask.text())
 		mask=None
@@ -3663,7 +3663,7 @@ class EMSliceParamDialog(QtWidgets.QDialog):
 	dhp="-1"
 	dmask=""
 	sym="c1"
-	oldcheck=0
+	oldcheck=False
 	
 	
 	def __init__(self, parent = None,nimg = 1) :
@@ -3763,7 +3763,7 @@ class EMSliceParamDialog(QtWidgets.QDialog):
 		EMSliceParamDialog.dhp=self.wlehp.text()
 		EMSliceParamDialog.dmask=self.wlemask.text()
 		EMSliceParamDialog.sym=self.wlesym.text()
-		EMSliceParamDialog.oldcheck=self.wcheckoldwin.checkState()
+		EMSliceParamDialog.oldcheck=self.wcheckoldwin.checkState()==Qt.CheckState.Checked
 		self.accept()
 
 class EMBrowserWidget(QtWidgets.QWidget) :

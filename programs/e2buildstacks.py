@@ -61,7 +61,7 @@ def main():
 	parser.add_argument("--output",type=str,help="Name of the output stack to build (Extension will be .hdf unless specified). Note, all tiltseries will be stored in the 'tiltseries' directory.", default=None, guitype='strbox',row=2, col=0, rowspan=1, colspan=1, mode="default,tomo")
 	parser.add_argument("--tilts",action="store_true",default=False,help="Write results to 'tiltseries' directory in current project.", guitype='boolbox',row=4, col=0, rowspan=1, colspan=1,mode="tomo[True]")
 	parser.add_argument("--guess",action="store_true",default=False,help="Guess how to split micrographs into tilt series and the order of images in each tilt series from file names. Tilt angles must be incuded in file names. May and may not work depending on the file name format...", guitype='boolbox',row=4, col=1, rowspan=1, colspan=1,mode="tomo[False]")	
-	parser.add_argument("--guesscol", type=int, help="column to separate tilt series if the guess mode fails",default=-1)
+	#parser.add_argument("--guesscol", type=int, help="column to separate tilt series if the guess mode fails",default=-1)
 	parser.add_argument("--mdoc", type=str, help="Read info from mdoc files",default=None)
 
 	#parser.add_argument("--rawtlt",type=str,help="Name of tilt angles text file.\nNote, angles must correspond to stack file names in alphabetical/numerical order.", default="", guitype='filebox', browser="EMBrowserWidget(withmodal=True,multiselect=True)",row=3, col=0, rowspan=1, colspan=1, mode="tomo")
@@ -106,6 +106,8 @@ def main():
 				s0=""
 				p=[0]
 				a=ag.replace(".", "_")
+				a=re.sub(r'(Position_\d{1,2})_(\d{2,})', r'\1_0_\2', a)
+
 				for i,c in enumerate(a[:-1]):
 					if c.isdigit() or (s0=="" and c=='-' and a[i+1].isdigit()):
 						s0+=c
@@ -115,7 +117,7 @@ def main():
 						s0=""
 				lst.append(l)
 				lstpos.append(p)
-			
+
 			l0=len(lst[0])
 			for i,l in enumerate(lst):
 				if len(l)!=l0:
@@ -146,17 +148,30 @@ def main():
 			c=lst[:, ic]
 			if len(c)>len(np.unique(c)):
 				print("Multiple tilt series exist...")
-				if options.guesscol<0:
-					it=np.where(np.std(lst,axis=0)>0)[0][0]
-					print("Guess column {} separates different tilt series".format(it))
-				else:
-					it=options.guesscol
-					print("Separates different tilt series using column {} ".format(it))
-			
-				fid=sorted(np.unique(lst[:,it]))
-				print("\t{} files, from {:.0f} to {:.0f}.".format(len(fid), np.min(lst[:,it]), np.max(lst[:,it])))
+				nt=len(np.unique(lst[:, ic]))
+				tk=[]
+				for i in range(lst.shape[1]):
+					kp=[i, ic]
+					keys=["_".join(l) for l in lst[:,kp].astype(int).astype(str)]
+					nk=len(np.unique(keys))
+					#print(i, nk)
+					if nk>nt and nk<len(args):
+						tk.append(i)
 				
-				tlts=[np.where(lst[:,it]==t)[0] for t in fid]
+				keys=np.array(["_".join(l) for l in lst[:,tk].astype(int).astype(str)])
+				fid=sorted(np.unique(keys))
+				tlts=[np.where(keys==t)[0] for t in fid]
+				
+				#if options.guesscol<0:
+					#it=np.where(np.std(lst,axis=0)>0)[0][0]
+					#print("Guess column {} separates different tilt series".format(it))
+				#else:
+					#it=options.guesscol
+					#print("Separates different tilt series using column {} ".format(it))
+			
+				#fid=sorted(np.unique(lst[:,it]))
+				print("\t{} files, from {} to {}.".format(len(fid),min(keys), max(keys)))
+				
 			else:
 				tlts=[np.arange(len(lst), dtype=int)]
 				it=0
@@ -180,10 +195,18 @@ def main():
 					print("    keeping {} out of {} images".format(len(tid), len(l)))
 					l=lst[tid]
 					
+				fms=[base_name(args[t]).split('_') for t in tid]
+				prefix=[]
+				for i in range(len(fms[0])):
+					tmp=[f[i] for f in fms]
+					if len(np.unique(tmp))==1:
+						prefix.append(tmp[0])
+
+				prefix='_'.join(prefix)
 				aid=np.argsort(l[:,ic])
 				fnames=[args[i] for i in tid[aid]]
-				p=lstpos[tid[0]][it+1]
-				prefix=fnames[0][fnames[0].rfind('/')+1:p]
+				#p=lstpos[tid[0]][it+1]
+				#prefix=fnames[0][fnames[0].rfind('/')+1:p]
 				prefix=prefix.replace("__", "_")
 				prefix=prefix.replace(".", "_")
 				

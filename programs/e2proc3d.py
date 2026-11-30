@@ -445,13 +445,13 @@ def main():
 			elif option1 == "matchto":
 				mt=EMData(options.matchto[0])
 				if mt["apix_x"]!=data["apix_x"]:
-					print("pixel size mismatch. rescale first")
+					print("pixel size mismatch. rescale by {}".format(mt["apix_x"]/data["apix_x"]))
 					data.process_inplace("math.fft.resample",{"n":mt["apix_x"]/data["apix_x"]})
 				
 				if mt["nx"]!=data["nx"]:
-					print("size mismatch. clip data")
 					c=data["nx"]//2
 					sz=mt["nx"]
+					print("size mismatch. clip data to {}".format(sz))
 					data.process_inplace("normalize.edgemean")
 					data.clip_inplace(Region(c-sz//2, c-sz//2, c-sz//2, sz, sz, sz))
 											   

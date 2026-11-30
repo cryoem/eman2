@@ -205,7 +205,7 @@ class EMImage2DWidget(EMGLWidget):
 		glDisable(GL_LIGHTING)
 		emshape.pixelratio=self.devicePixelRatio()	# not optimal. Setting this factor globally, but should really be per-window
 		if self.tmp is not None: 
-			self.set_data(tmp)
+			self.set_data(self.tmp)
 			self.tmp=None
 
 		self.setAcceptDrops(True) #TODO: figure out the purpose of this (moved) line of code
