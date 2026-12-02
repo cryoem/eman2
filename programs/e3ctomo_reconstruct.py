@@ -508,11 +508,26 @@ def run_interpolate_eulers(tomo_json, fullsh4_path, interp_json, interp_log):
         sys.exit(ret)
 
 
-def run_stage2(interp_json, label, log_path, filterres=40.0):
-    """Run e2tomogram_stage2.py → tomograms/<label>.hdf."""
+def run_stage2(interp_json, label, log_path, filterres=40.0, threads=0,
+               supportmask=False, maskmean=False, normsumw=False):
+    """Run e2tomogram_stage2.py → tomograms/<label>.hdf.
+
+    The tile-edge options have to be forwarded explicitly. Before 2 Dec 2026
+    this function passed only --filterres, so stage 2 run through the wrapper
+    or the GUI silently got none of them, and every stage-2 run that used them
+    had to call e2tomogram_stage2.py by hand.
+    """
     cmd = (f"e2tomogram_stage2.py"
            f" {interp_json} {label}"
            f" --filterres={filterres}")
+    if threads and threads > 0:
+        cmd += f" --threads={threads}"
+    if supportmask:
+        cmd += " --supportmask"
+    if maskmean:
+        cmd += " --maskmean"
+    if normsumw:
+        cmd += " --normsumw"
     print(f"\n=== Step 6 — stage-2 reconstruction ===")
     print(cmd + f" > {log_path}")
     ret = _run_logged(cmd, log_path)
@@ -558,6 +573,7 @@ performed automatically by e3pick_ranges.py after range selection.
     parser.add_argument("--keeptmp",    default=False, action="store_true", help="Keep tomorecon/ temp directory (contains aligned tilt series for inspection).", guitype='boolbox', row=6, col=2, rowspan=1, colspan=1)
     parser.add_argument("--edgefill",     type=float, default=0.0, help="Pass --edgefill to e2tomogram.py: extend measured data outward into the hard-zero region the clip-and-rotate leaves, so no cliff enters the Fourier insertion. Reach in pixels; -1 uses pad//20 (~62 px at clipz=768); 0 disables.", guitype='floatbox', row=6, col=2, rowspan=1, colspan=1)
     parser.add_argument("--gpu",         default=False, action="store_true", help="Pass --gpu to e2tomogram.py: solve the --boxfill Laplace system on the GPU via jax. Same answer, measured 5-9x faster. Falls back to the CPU solver automatically.", guitype='boolbox', row=14, col=0, rowspan=1, colspan=1)
+    parser.add_argument("--normsumw",    default=False, action="store_true", help="Pass --normsumw to e2tomogram_stage2.py: divide the summed volume by the accumulated tile weight, completing the weighted average and removing the rectangle at the tile-footprint boundary. Stage 2 only.", guitype='boolbox', row=14, col=1, rowspan=1, colspan=1)
     parser.add_argument("--maskmean",    default=False, action="store_true", help="Pass --maskmean to e2tomogram.py (VARIANT J): the tile mask fades to the measured mean instead of to zero, so the border is not a step down to nothing. Requires --supportmask.", guitype='boolbox', row=13, col=2, rowspan=1, colspan=1)
     parser.add_argument("--boxfill",     default=False, action="store_true", help="Pass --boxfill to e2tomogram.py (VARIANT I): Laplace fill with the box edge held at the measured mean. Requires --supportmask. No free parameter.", guitype='boolbox', row=13, col=1, rowspan=1, colspan=1)
     parser.add_argument("--harmonicfill", default=False, action="store_true", help="Pass --harmonicfill to e2tomogram.py (VARIANT H): harmonic (Laplace) fill of the clip blank before filter.ramp. Requires --supportmask. Adds roughly 4.5 s per tile per tilt.", guitype='boolbox', row=13, col=0, rowspan=1, colspan=1)
@@ -731,7 +747,10 @@ performed automatically by e3pick_ranges.py after range selection.
     if options.skip_stage2:
         print(f"\n--- Step 4 skipped (--skip_stage2)  [tomograms/{s2_label}.hdf]")
     else:
-        run_stage2(interp_json, s2_label, s2_log, filterres=options.filterres)
+        run_stage2(interp_json, s2_label, s2_log, filterres=options.filterres,
+                   threads=options.threads,
+                   supportmask=options.supportmask, maskmean=options.maskmean,
+                   normsumw=options.normsumw)
 
     E2end(logid)
 

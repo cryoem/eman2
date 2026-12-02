@@ -38,7 +38,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-from EMAN2 import EMData, EMUtil, Region, Transform
+from EMAN2 import EMData, EMUtil, Region, Transform, E2init, E2end
 
 try:
     from scipy.ndimage import maximum_filter
@@ -645,6 +645,10 @@ def main():
     p.add_argument("--skip_beads", action="store_true")
     p.add_argument("--verbose", action="store_true", default=True)
     opt = p.parse_args()
+    #### record the command in .eman2log.txt, as every other program in the
+    #### pipeline does. Without this the diagnostics that produce every
+    #### FidReprojCCC and FidOffset number left no trace of having run.
+    logid = E2init(sys.argv)
 
     ttparams = np.load(opt.ttparams)
     pks = np.load(opt.pks)
@@ -683,6 +687,7 @@ def main():
         pks = pks / scale
     if len(ttparams) != ntilt:
         print(f"Error: {len(ttparams)} tilt parameter rows but {ntilt} tilt images.")
+        E2end(logid)
         return 1
 
     h = EMData(opt.tilts, 0, True)
@@ -785,6 +790,7 @@ def main():
                                  f"{off[i,j,0]:8.3f} {off[i,j,1]:8.3f} "
                                  f"{mag[i,j]*apix_bin:9.2f}\n")
         print(f"  wrote {os.path.join(opt.outdir, f'FidOffset_{label}.txt')}")
+    E2end(logid)
     return 0
 
 

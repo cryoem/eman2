@@ -54,6 +54,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from e3fid_reproject import get_xf_pos, measure_beads          # noqa: E402
+from EMAN2 import E2init, E2end                                # noqa: E402
 
 
 def projection_matrices(tlt_params):
@@ -195,6 +196,7 @@ def main():
                          "6-16 and then jumped to 5.63 px at iteration 17.")
     ap.add_argument("--verbose", action="store_true")
     a = ap.parse_args()
+    logid = E2init(sys.argv)
 
     with open(a.json) as f:
         rec = json.load(f)
@@ -331,6 +333,7 @@ def main():
         json.dump(rec2, f, indent=1)
     print(f"\n  wrote {out}")
     print(f"  rebuild with:  e2tomogram_stage2.py {out} <label> --filterres=40.0")
+    E2end(logid)
 
 
 if __name__ == "__main__":

@@ -14,6 +14,7 @@
 import argparse
 import json
 import os
+import sys
 
 import numpy as np
 import matplotlib
@@ -40,6 +41,8 @@ def main():
         help="Override the dataset label used in filenames/titles "
              "(default: derived from json_file's basename).")
     options = parser.parse_args()
+    from EMAN2 import E2init, E2end      # imported here: EMAN2 is heavy and
+    logid = E2init(sys.argv)             # this is otherwise a pure-matplotlib tool
 
     with open(options.json_file) as f:
         data = json.load(f)
@@ -101,6 +104,8 @@ def main():
         plt.savefig(delta_out)
         plt.close()
         print(f"  wrote {delta_out}")
+
+    E2end(logid)
 
 
 if __name__ == "__main__":
