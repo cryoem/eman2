@@ -44,6 +44,9 @@ def make_tomogram_tile(imgs, tltpm, options, basenameForOutputs, errtlt=[], clip
 		"ON -- mask tapered from the analytic support"
 		if getattr(options, "supportmask", False) else
 		"OFF -- shipped cos(ytilt) mask only"))
+	print("  normsumw             : {}".format(
+		"ON -- divide by the accumulated tile weight"
+		if getattr(options, "normsumw", False) else "OFF"))
 	print("  maskmean    (variant J): {}".format(
 		"ON -- mask fades to the measured mean"
 		if getattr(options, "maskmean", False) else
@@ -182,6 +185,9 @@ def make_tomogram_tile(imgs, tltpm, options, basenameForOutputs, errtlt=[], clip
 	msk = from_numpy(f3).copy()
 
 	jobs = []
+	#### accumulate the SAME weight f the tiles are multiplied by, over the SAME
+	#### loop, so the two cannot drift apart. Used by --normsumw.
+	sumw = np.zeros((outx, outy), dtype=np.float32)
 	for stepx in range(-nstepx, nstepx + 1):
 		if options.moretile:
 			yrange = range(-nstepy, nstepy + 1)
@@ -191,6 +197,12 @@ def make_tomogram_tile(imgs, tltpm, options, basenameForOutputs, errtlt=[], clip
 
 		for stepy in yrange:
 			jobs.append((imgFN, nrange, tpm, sz, pad, step, stepx, stepy, outz, ctf, options))
+			ox = int(stepx*step + outx//2 - sz//2)
+			oy = int(stepy*step + outy//2 - sz//2)
+			xs, xe = max(0, ox), min(outx, ox + sz)
+			ys, ye = max(0, oy), min(outy, oy + sz)
+			if xe > xs and ye > ys:
+				sumw[xs:xe, ys:ye] += f[xs-ox:xs-ox+(xe-xs), ys-oy:ys-oy+(ye-ys)]
 
 	# Main tile loop, single-threaded
 
@@ -257,6 +269,24 @@ def make_tomogram_tile(imgs, tltpm, options, basenameForOutputs, errtlt=[], clip
 	# Finalizing
 	if not options.moretile:
 		full3d = full3d[0] + full3d[1]
+
+	#### complete the weighted average: the tiles were multiplied by f and
+	#### summed, so divide by the accumulated f. Floored, because sum f falls
+	#### towards zero at the corners and dividing there would amplify noise
+	#### without limit; the interior value is restored afterwards so existing
+	#### display levels still apply.
+	if getattr(options, "normsumw", False):
+		wmax = float(sumw.max())
+		floor = 0.25 * wmax
+		w3 = np.repeat(np.maximum(sumw, floor)[None, :, :], outz, axis=0)
+		interior = np.median(sumw[sumw > 0.95*wmax]) if (sumw > 0.95*wmax).any() else wmax
+		fa = full3d.numpy()
+		fa /= w3
+		fa *= interior
+		full3d.update()
+		print("  normsumw: divided by the accumulated tile weight "
+		      "(min {:.3f}, max {:.3f}, floor {:.3f})".format(
+		          float(sumw.min()), wmax, floor))
 
 	a = full3d.numpy()
 	std = np.std(a[[0, -1]])
@@ -768,6 +798,7 @@ def main():
     #parser.add_pos_argument("--json", type=str, help="Path to full options JSON file")
     #parser.add_argument("--ppid", type=int, help="PID of the parent process")
     parser.add_argument("--threads", type=int, default=0, help="Tile workers for the reconstruction. 0 (default) = choose automatically from available memory, which can take most of the machine (~16 GB per worker). Set 1 to leave the box free for other work.")
+    parser.add_argument("--normsumw", action="store_true", default=False, help="Divide the summed volume by the accumulated tile weight, completing the weighted average the tiling leaves half-done. The tiles are multiplied by f and summed, but never divided by sum f, so the field outside the common footprint is attenuated: measured on ct4, sum f steps 3.00 -> 4.00 between x=195 and x=197 and the volume sd steps 1.28 -> 1.58 with it, drawing a rectangle at the tile-footprint boundary. Does nothing in the interior where sum f is already 4.")
     parser.add_argument("--maskmean", action="store_true", default=False, help="VARIANT J. Where the tile mask fades out, fade to the MEAN of the measured data rather than to zero: out = data*msk + c*(1-msk). The border then sits at the measured level instead of dropping to nothing. Requires --supportmask. Costs about 8 ms per tile-tilt, roughly 4 minutes over a stage-2 run.")
     parser.add_argument("--supportmask", action="store_true", default=False, help="VARIANT G. Taper the tile mask inward from the ANALYTIC support -- the detector rectangle displaced by the alignment shift and rotated by ztilt -- so no unmeasured region is inserted. The shipped cos(ytilt) mask leaves a zero plateau with a median of 354 px in y on this data, affecting 100 percent of tile-tilts. Costs about 29 ms per tile-tilt (~15 min over a full stage-2 run).")
     parser.add_argument("--filterres", type=float, default=-1, help="Override target lowpass resolution (Angstroms) for this stage's own reconstruction volume, recomputed against its own apix. -1 = use the filterto value inherited from the input JSON (legacy behavior).")
@@ -796,6 +827,7 @@ def main():
     # option that make_tile consults must be copied across here.
     fullopts.supportmask = bool(getattr(options, "supportmask", False))
     fullopts.maskmean    = bool(getattr(options, "maskmean", False))
+    fullopts.normsumw    = bool(getattr(options, "normsumw", False))
 
     # Load data
 
