@@ -1484,7 +1484,7 @@ class EMPolarPlot2DWidget(EMGLWidget):
 		@param filename The Filename you want to save to
 		@param format The image file format
 		"""
-		image = self.grabFrameBuffer()
+		image = self.grabFramebuffer()
 		fregex = re.compile(r'\.\w{3,4}$')
 		if re.findall(fregex, filename):
 			image.save(filename, re.findall(fregex, filename)[0][1:])

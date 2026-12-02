@@ -2003,7 +2003,7 @@ class EMImageMXWidget(EMGLWidget, EMGLProjectionViewMatrices):
 			self.mousedrag=None
 
 	def get_frame_buffer(self):
-		return self.grabFrameBuffer()
+		return self.grabFramebuffer()
 
 	def draw_scroll_bar(self):
 		width = self.width()

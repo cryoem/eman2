@@ -2401,11 +2401,11 @@ class EMAnnotateInspector2D(QtWidgets.QWidget):
 		# Just grab the framebuffer, as a QTImage, and save as tiff
 		self.target().update()
 		if fsp[-5:]==".jpeg" or fsp[-5:]==".tiff":
-			image = self.target().grabFrameBuffer()
+			image = self.target().grabFramebuffer()
 			image.save(fsp,str(fsp[-4:]))
 			return
 		if fsp[-4:]==".png" or fsp[-4:]==".tif" or fsp[-4:]==".jpg":
-			image = self.target().grabFrameBuffer()
+			image = self.target().grabFramebuffer()
 			image.save(fsp,str(fsp[-3:]))
 			return
 		if fsp[-4:]==".pgm" or fsp[-4:]==".ppm" : fsp=fsp[:-4]
